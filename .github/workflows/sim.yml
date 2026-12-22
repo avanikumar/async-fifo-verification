@@ -1,0 +1,19 @@
+name: sim
+on: [push, pull_request]
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Icarus Verilog
+        run: sudo apt-get update && sudo apt-get install -y iverilog
+      - name: Run testbench
+        run: |
+          mkdir -p sim
+          iverilog -g2012 -o sim/async_fifo.vvp rtl/*.sv tb/tb_async_fifo.sv
+          vvp sim/async_fifo.vvp | tee sim/out.txt
+          grep -q "ALL TESTS PASSED" sim/out.txt
+      - name: Run bug-injection regression
+        run: |
+          bash scripts/run_bugs.sh | tee sim/bugs.txt
+          ! grep -E "^Bug [1-5].*(MISSED|sed did not|compile error)" sim/bugs.txt
