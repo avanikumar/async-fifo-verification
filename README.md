@@ -1,60 +1,147 @@
-\# Async FIFO Verification
+# Async FIFO Verification
 
+![Language](https://img.shields.io/badge/language-SystemVerilog-blue)
+![Domain](https://img.shields.io/badge/domain-ASIC%20Design%20Verification-informational)
+![License](https://img.shields.io/badge/license-MIT-green)
+![Status](https://img.shields.io/badge/status-in%20progress-orange)
 
+A Gray-code asynchronous FIFO for safe data transfer between two independent clock domains, together with a self-checking verification environment: scoreboard, SystemVerilog assertions, randomized stimulus and injected-bug testing.
 
-A Gray-code asynchronous FIFO (two independent clocks) written in SystemVerilog, with a self-checking testbench, assertions, and injected-bug testing.
+---
 
+## Table of Contents
+1. [Overview](#overview)
+2. [Architecture](#architecture)
+3. [Verification Plan](#verification-plan)
+4. [Bug-Injection Study](#bug-injection-study)
+5. [Repository Structure](#repository-structure)
+6. [Running the Simulations](#running-the-simulations)
+7. [Results](#results)
+8. [Roadmap](#roadmap)
+9. [References](#references)
 
+---
 
-\## Status
+## Overview
 
+Passing multi-bit values between clock domains is a classic source of silicon bugs. This project implements an asynchronous FIFO that does this safely using Gray-coded pointers and two-flop synchronizers, then builds a verification environment to show that it works and that the environment can detect real faults.
 
+**Goals**
+- Design a parameterizable async FIFO (data width, depth)
+- Verify it with a self-checking testbench and a reference model
+- Prove the testbench is effective by injecting deliberate bugs and measuring how many it catches
 
-| Item | Status |
+---
 
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph WR["Write clock domain"]
+        W["Write pointer (binary)"] --> WG["Binary to Gray"]
+        FULL["Full logic"]
+    end
+    subgraph MEM["Dual-port memory"]
+        M["FIFO memory"]
+    end
+    subgraph RD["Read clock domain"]
+        R["Read pointer (binary)"] --> RG["Binary to Gray"]
+        EMPTY["Empty logic"]
+    end
+    WG -->|"2-flop sync"| EMPTY
+    RG -->|"2-flop sync"| FULL
+    W --> M
+    M --> R
+```
+
+**Key design decisions**
+| Decision | Reason |
 |---|---|
+| Gray-coded pointers across domains | Only one bit changes per increment, so a sampled pointer is never badly wrong |
+| Two-flop synchronizers | Reduce the chance of metastability reaching downstream logic |
+| Full flag in the write domain, empty flag in the read domain | Each flag is computed where it is used, from the synchronized remote pointer |
 
-| FIFO RTL | Planned |
+---
 
-| Self-checking testbench with scoreboard | Planned |
+## Verification Plan
 
-| SVA assertions (full, empty, pointers) | Planned |
+| Feature | How it is checked | Status |
+|---|---|---|
+| Data integrity and ordering | Scoreboard compares every read against a queue-based reference model | Planned |
+| Full and empty flags | Directed tests plus assertions | Planned |
+| Overflow and underflow protection | Assertions | Planned |
+| Gray-code pointer behaviour (one bit changes per step) | Assertions | Planned |
+| Different write/read clock ratios | Randomized clock periods | Planned |
+| Random traffic patterns | Constrained-random stimulus | Planned |
+| Coverage | Functional coverage of fill levels, flag transitions and clock ratios | Planned |
 
-| Injected-bug testing | Planned |
+---
 
-| CI | Planned |
+## Bug-Injection Study
 
+To measure testbench quality, the design is deliberately broken in several ways, and the regression records whether each fault is detected.
 
+| # | Injected bug | Detected? | Detected by |
+|---|---|---|---|
+| 1 | Binary pointer sent across the domain instead of Gray | TBD | TBD |
+| 2 | Single-flop synchronizer | TBD | TBD |
+| 3 | Full flag off by one | TBD | TBD |
+| 4 | Empty flag off by one | TBD | TBD |
+| 5 | Write allowed when full | TBD | TBD |
+| 6 | Read allowed when empty | TBD | TBD |
 
-\## Design notes (planned)
+Results will be filled in only after the regression has run.
 
-\- Write and read pointers are converted to Gray code before crossing clock domains
+---
 
-\- Two-flop synchronizers on each crossing
+## Repository Structure
 
-\- Full is detected in the write domain, empty in the read domain
+```text
+async-fifo-verification/
+├── rtl/        # FIFO design
+├── tb/         # Testbench, scoreboard, assertions
+├── sim/        # Simulation outputs (ignored by git)
+├── scripts/    # Regression and helper scripts
+├── docs/       # Block diagrams, verification plan, waveforms
+├── LICENSE
+└── README.md
+```
 
+---
 
+## Running the Simulations
 
-\## Verification approach (planned)
+Simulation commands will be added once the first design and testbench run.
 
-\- Scoreboard compares every read value against a queue-based reference model
+---
 
-\- Random write and read clock ratios and random traffic patterns
+## Results
 
-\- Assertions on overflow, underflow, and Gray-code pointer behaviour
+Not yet available. This section will report the pass/fail summary, coverage figures and the bug-injection table above, each linked to a log in `docs/`.
 
-\- Deliberately break the design in several ways and record which bugs the testbench catches
+---
 
+## Roadmap
 
+- [x] Repository structure
+- [ ] Synchronous FIFO RTL as a warm-up
+- [ ] Async FIFO RTL with Gray-code pointers
+- [ ] Self-checking testbench with scoreboard
+- [ ] Assertions
+- [ ] Randomized clock ratios and traffic
+- [ ] Functional coverage
+- [ ] Bug-injection study
+- [ ] CI that runs the regression on every push
 
-\## Results
+---
 
-To be added after simulations run.
+## References
 
+- Clifford E. Cummings, "Simulation and Synthesis Techniques for Asynchronous FIFO Design" (SNUG 2002)
+- IEEE 1800, SystemVerilog Language Reference Manual
 
+---
 
-\## How to run
+## License
 
-To be added.
-
+Released under the [MIT License](LICENSE).
