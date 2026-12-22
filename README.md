@@ -79,7 +79,16 @@ flowchart LR
 
 ## Bug-Injection Study
 
-To measure testbench quality, the design is deliberately broken in several ways, and the regression records whether each fault is detected.
+| # | Injected bug | Detected? |
+|---|---|---|
+| 1 | Full flag never asserts | Yes |
+| 2 | Empty flag never asserts | Yes |
+| 3 | Write address loses top bit | Yes |
+| 4 | Read allowed when empty | Yes |
+| 5 | Write pointer ignores full | Yes |
+| 6 | Single-flop synchronizer | No |
+
+Bug 6 is missed because functional simulation does not model metastability, so a single-flop synchronizer behaves like a correct one. Catching it needs a CDC checking tool or a design-review rule. The regression is run with `bash scripts/run_bugs.sh`.
 
 | # | Injected bug | Detected? | Detected by |
 |---|---|---|---|
