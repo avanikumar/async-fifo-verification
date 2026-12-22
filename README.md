@@ -5,7 +5,7 @@
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Status](https://img.shields.io/badge/status-in%20progress-orange)
 
-A Gray-code asynchronous FIFO for safe data transfer between two independent clock domains, together with a self-checking verification environment: scoreboard, SystemVerilog assertions, randomized stimulus and injected-bug testing.
+A Gray-code asynchronous FIFO for safe data transfer between two independent clock domains, together with a self-checking verification environment: scoreboard, randomized stimulus and injected-bug testing. Assertions and functional coverage are planned next.
 
 ---
 
@@ -55,11 +55,13 @@ flowchart LR
 ```
 
 **Key design decisions**
+
 | Decision | Reason |
 |---|---|
 | Gray-coded pointers across domains | Only one bit changes per increment, so a sampled pointer is never badly wrong |
 | Two-flop synchronizers | Reduce the chance of metastability reaching downstream logic |
 | Full flag in the write domain, empty flag in the read domain | Each flag is computed where it is used, from the synchronized remote pointer |
+| Pointers one bit wider than the address | Lets the logic tell a full FIFO from an empty one |
 
 ---
 
@@ -67,17 +69,19 @@ flowchart LR
 
 | Feature | How it is checked | Status |
 |---|---|---|
-| Data integrity and ordering | Scoreboard compares every read against a queue-based reference model | Planned |
-| Full and empty flags | Directed tests plus assertions | Planned |
-| Overflow and underflow protection | Assertions | Planned |
+| Data integrity and ordering | Scoreboard compares every read against an array-based reference model | Done |
+| Full and empty flags | Directed fill and drain phases (assertions still to come) | Partial |
+| Overflow and underflow protection | Scoreboard checks occupancy and reads with no data (assertions still to come) | Partial |
 | Gray-code pointer behaviour (one bit changes per step) | Assertions | Planned |
-| Different write/read clock ratios | Randomized clock periods | Planned |
-| Random traffic patterns | Constrained-random stimulus | Planned |
+| Different write/read clock ratios | Randomized clock periods (one fixed ratio so far) | Partial |
+| Random traffic patterns | Randomized read and write probabilities across four traffic phases | Done |
 | Coverage | Functional coverage of fill levels, flag transitions and clock ratios | Planned |
 
 ---
 
 ## Bug-Injection Study
+
+To measure testbench quality, the design is deliberately broken in several ways and the regression records whether each fault is detected.
 
 | # | Injected bug | Detected? |
 |---|---|---|
@@ -90,27 +94,16 @@ flowchart LR
 
 Bug 6 is missed because functional simulation does not model metastability, so a single-flop synchronizer behaves like a correct one. Catching it needs a CDC checking tool or a design-review rule. The regression is run with `bash scripts/run_bugs.sh`.
 
-| # | Injected bug | Detected? | Detected by |
-|---|---|---|---|
-| 1 | Binary pointer sent across the domain instead of Gray | TBD | TBD |
-| 2 | Single-flop synchronizer | TBD | TBD |
-| 3 | Full flag off by one | TBD | TBD |
-| 4 | Empty flag off by one | TBD | TBD |
-| 5 | Write allowed when full | TBD | TBD |
-| 6 | Read allowed when empty | TBD | TBD |
-
-Results will be filled in only after the regression has run.
-
 ---
 
 ## Repository Structure
 
 ```text
 async-fifo-verification/
-├── rtl/        # FIFO design
-├── tb/         # Testbench, scoreboard, assertions
+├── rtl/        # FIFO design (async_fifo, fifo_mem, wptr_full, rptr_empty, sync_2ff)
+├── tb/         # Self-checking testbench and scoreboard
 ├── sim/        # Simulation outputs (ignored by git)
-├── scripts/    # Regression and helper scripts
+├── scripts/    # Bug-injection regression script
 ├── docs/       # Block diagrams, verification plan, waveforms
 ├── LICENSE
 └── README.md
@@ -120,13 +113,27 @@ async-fifo-verification/
 
 ## Running the Simulations
 
-Simulation commands will be added once the first design and testbench run.
+Requires Icarus Verilog 12 and GTKWave.
+
+```bash
+# Compile and run the testbench
+iverilog -g2012 -o sim/async_fifo.vvp rtl/*.sv tb/tb_async_fifo.sv
+vvp sim/async_fifo.vvp
+
+# View waveforms
+gtkwave sim/async_fifo.vcd
+
+# Run the bug-injection regression
+bash scripts/run_bugs.sh
+```
 
 ---
 
 ## Results
 
-Not yet available. This section will report the pass/fail summary, coverage figures and the bug-injection table above, each linked to a log in `docs/`.
+- Default testbench run: 288 writes and 288 reads, all read data matched the reference model, and the run ends with `ALL TESTS PASSED`.
+- Bug-injection study: 5 of 6 injected faults detected. The one missed fault is explained in the table above.
+- Coverage figures and assertion results will be added once those parts are built.
 
 ---
 
@@ -135,10 +142,10 @@ Not yet available. This section will report the pass/fail summary, coverage figu
 - [x] Repository structure
 - [x] Async FIFO RTL with Gray-code pointers
 - [x] Self-checking testbench with scoreboard
+- [x] Bug-injection study
 - [ ] Assertions
 - [ ] Randomized clock ratios and traffic
 - [ ] Functional coverage
-- [ ] Bug-injection study
 - [ ] CI that runs the regression on every push
 
 ---
