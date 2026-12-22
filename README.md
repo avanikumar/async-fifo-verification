@@ -4,6 +4,7 @@
 ![Domain](https://img.shields.io/badge/domain-ASIC%20Design%20Verification-informational)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Status](https://img.shields.io/badge/status-in%20progress-orange)
+![CI](https://github.com/avanikumar/async-fifo-verification/actions/workflows/sim.yml/badge.svg)
 
 A Gray-code asynchronous FIFO for safe data transfer between two independent clock domains, together with a self-checking verification environment: scoreboard, randomized stimulus and injected-bug testing. Assertions and functional coverage are planned next.
 
@@ -146,7 +147,7 @@ bash scripts/run_bugs.sh
 - [ ] Assertions
 - [ ] Randomized clock ratios and traffic
 - [ ] Functional coverage
-- [ ] CI that runs the regression on every push
+- [x] CI that runs the regression on every push
 
 ---
 
