@@ -124,9 +124,8 @@ Not yet available. This section will report the pass/fail summary, coverage figu
 ## Roadmap
 
 - [x] Repository structure
-- [ ] Synchronous FIFO RTL as a warm-up
-- [ ] Async FIFO RTL with Gray-code pointers
-- [ ] Self-checking testbench with scoreboard
+- [x] Async FIFO RTL with Gray-code pointers
+- [x] Self-checking testbench with scoreboard
 - [ ] Assertions
 - [ ] Randomized clock ratios and traffic
 - [ ] Functional coverage
